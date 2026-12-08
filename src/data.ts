@@ -187,6 +187,21 @@ export const PROJECTS: Project[] = [
     alt: 'CatalogPulse overview: products tracked, stock, average price and changes, a timeline of extraction runs, and a table of recent runs.',
     links: [{ label: 'View source', href: 'https://github.com/salahadin-hassen/CatalogPulse' }],
   },
+  {
+    name: 'Video Downloader Bot',
+    category: 'Telegram bot & automation',
+    group: 'automation',
+    status: 'Live',
+    summary:
+      'A Telegram bot that sends back TikTok, Instagram and X videos without watermarks, with audio and GIF buttons, a download queue, Telegram Stars subscriptions and a web admin dashboard.',
+    stack: ['Python', 'aiogram', 'yt-dlp', 'PostgreSQL', 'Render'],
+    image: 'video-downloader-bot',
+    alt: 'The bot’s Telegram page: “Video Downloader – TikTok, Instagram, X”, @Video_Saver_Goatedbot, “No watermark. Send a link.” and a Start Bot button.',
+    links: [
+      { label: 'Open in Telegram', href: 'https://t.me/Video_Saver_Goatedbot' },
+      { label: 'View source', href: 'https://github.com/salahadin-hassen/VideoDownloaderBot' },
+    ],
+  },
 
   // Interactive work and interfaces
   {
@@ -321,6 +336,17 @@ export const PROJECTS: Project[] = [
     image: 'vesper',
     alt: 'Vesper.ai hero: a white wave of particles above the headline “Train AI agents on your workflows in minutes”.',
     links: lab('vesper'),
+  },
+  {
+    name: 'JungleMind',
+    category: 'Frontend development',
+    group: 'frontend',
+    status: 'Source code; not deployed yet.',
+    summary: 'A landing page for an AI assistant: a full-screen jungle video behind a glassy prompt box, with a responsive nav and mobile menu.',
+    stack: ['HTML', 'CSS', 'JavaScript', 'Video'],
+    image: 'junglemind',
+    alt: 'JungleMind hero: “The thinking engine shaped for what counts.” over a misty greenhouse jungle, with a frosted prompt box asking “How do rainforests survive?”.',
+    links: [{ label: 'View source', href: 'https://github.com/salahadin-hassen/Jungle-mind' }],
   },
   {
     name: 'Meadowbell',
