@@ -7,11 +7,12 @@ export default function Lab() {
   const preview = useRef<HTMLImageElement>(null)
   const move = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || !preview.current) return
-    preview.current.style.transform = `translate(${e.clientX + 28}px, ${e.clientY - 120}px)`
+    const r = e.currentTarget.getBoundingClientRect()
+    preview.current.style.transform = `translate(${e.clientX - r.left + 28}px, ${e.clientY - r.top - 120}px)`
   }
 
   return (
-    <section id="lab" aria-labelledby="lab-title" className="bg-ink py-24 text-white md:py-36 on-dark" onPointerMove={move}>
+    <section id="lab" aria-labelledby="lab-title" className="on-dark relative overflow-hidden bg-ink py-24 text-white md:py-36" onPointerMove={move}>
       <div className="px-5 sm:px-8 md:px-12">
         <h2 id="lab-title" className="font-serif text-4xl md:text-6xl">The lab</h2>
         <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-white/70">
@@ -48,7 +49,7 @@ export default function Lab() {
         src={hover ? `/lab/${hover}.jpg` : undefined}
         alt=""
         aria-hidden="true"
-        className={`pointer-events-none fixed left-0 top-0 z-50 hidden w-[360px] rounded-md shadow-2xl transition-opacity duration-150 md:block ${hover ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute left-0 top-0 z-20 hidden w-[360px] rounded-md shadow-2xl transition-opacity duration-150 md:block ${hover ? 'opacity-100' : 'opacity-0'}`}
       />
     </section>
   )
