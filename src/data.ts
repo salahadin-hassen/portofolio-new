@@ -197,7 +197,7 @@ export const PROJECTS: Project[] = [
     summary: 'A real-time 3D needle-felted character that follows the cursor. The same character greets you at the top of this page.',
     stack: ['Three.js', 'React', 'TypeScript', 'GLSL shaders'],
     image: 'mainframe',
-    alt: 'A felted 3D character with curly hair and a beard against a red backdrop, beside a short greeting.',
+    alt: 'Mainframe: a felted 3D character with curly hair, round glasses and a beard on a red backdrop, beside A.R.I.A.’s greeting and buttons to pitch an idea or say hello.',
     links: lab('mainframe'),
   },
   {

@@ -7,17 +7,9 @@ import { buildCharacter } from '../character/character'
 import { bindShadow, LIGHT } from '../character/felt'
 import { pixelAngle } from '../character/strays'
 
-/** Tells the page (the name intro in index.html) that the character is on screen, or won't be. */
+/** Tells the page that the character is on screen, or won't be. */
 export const announceReady = () => window.dispatchEvent(new Event('character:ready'))
 
-/** Resolves a couple of frames after the intro's animations have started (or right away if there's no intro). */
-const afterIntroStarts = () =>
-  new Promise<void>((resolve) => {
-    const go = () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))
-    const intro = document.getElementById('intro')
-    if (!intro || !document.documentElement.classList.contains('intro') || intro.classList.contains('go')) go()
-    else window.addEventListener('intro:started', go, { once: true })
-  })
 
 /**
  * Real-time felt puppet of Salahadin for the hero. It looks at the
@@ -28,17 +20,8 @@ export default function FeltCharacter() {
   const hostRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // Build only once the name intro is animating: its animations then run on the compositor, so the
-    // seconds of main-thread work below can't freeze it. Without the intro this starts on the next frames.
-    let cancelled = false
-    let cleanup: (() => void) | undefined
-    afterIntroStarts().then(() => {
-      if (!cancelled) cleanup = init()
-    })
-    return () => {
-      cancelled = true
-      cleanup?.()
-    }
+    const cleanup = init()
+    return () => cleanup?.()
 
     function init(): (() => void) | undefined {
       const host = hostRef.current
