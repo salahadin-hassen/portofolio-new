@@ -37,6 +37,8 @@ export type Project = {
   alt?: string
   /** a full-length capture of the landing page (name-page.webp, 1200px wide) that the featured image can scroll through */
   landing?: { url: string; height: number; alt: string }
+  /** for projects with nothing to screenshot (a bot without a public link): the steps a user goes through */
+  flow?: string[]
   links: Link[]
   featured?: boolean
 }
@@ -186,21 +188,6 @@ export const PROJECTS: Project[] = [
     source: 'CatalogPulse dashboard, from the repository',
     alt: 'CatalogPulse overview: products tracked, stock, average price and changes, a timeline of extraction runs, and a table of recent runs.',
     links: [{ label: 'View source', href: 'https://github.com/salahadin-hassen/CatalogPulse' }],
-  },
-  {
-    name: 'Video Downloader Bot',
-    category: 'Telegram bot & automation',
-    group: 'automation',
-    status: 'Live',
-    summary:
-      'A Telegram bot that sends back TikTok, Instagram and X videos without watermarks, with audio and GIF buttons, a download queue, Telegram Stars subscriptions and a web admin dashboard.',
-    stack: ['Python', 'aiogram', 'yt-dlp', 'PostgreSQL', 'Render'],
-    image: 'video-downloader-bot',
-    alt: 'The bot’s Telegram page: “Video Downloader – TikTok, Instagram, X”, @Video_Saver_Goatedbot, “No watermark. Send a link.” and a Start Bot button.',
-    links: [
-      { label: 'Open in Telegram', href: 'https://t.me/Video_Saver_Goatedbot' },
-      { label: 'View source', href: 'https://github.com/salahadin-hassen/VideoDownloaderBot' },
-    ],
   },
 
   // Interactive work and interfaces
@@ -414,5 +401,62 @@ export const PROJECTS: Project[] = [
     image: 'euee-prep',
     alt: 'Four EUEE Prep app screens: home with progress per subject, the past papers for Biology, a practice question marked with the correct answer and an explanation, and the study tools menu.',
     links: [{ label: 'View source', href: 'https://github.com/salahadin-hassen/euee-prep' }],
+  },
+  {
+    name: 'Video Downloader Bot',
+    category: 'Telegram bot & automation',
+    group: 'automation',
+    status: 'Live',
+    summary:
+      'A Telegram bot that sends back TikTok, Instagram and X videos without watermarks, with audio and GIF buttons, a download queue, Telegram Stars subscriptions and a web admin dashboard.',
+    stack: ['Python', 'aiogram', 'yt-dlp', 'PostgreSQL', 'Render'],
+    image: 'video-downloader-bot',
+    alt: 'The bot’s Telegram page: “Video Downloader – TikTok, Instagram, X”, @Video_Saver_Goatedbot, “No watermark. Send a link.” and a Start Bot button.',
+    links: [
+      { label: 'Open in Telegram', href: 'https://t.me/Video_Saver_Goatedbot' },
+      { label: 'View source', href: 'https://github.com/salahadin-hassen/VideoDownloaderBot' },
+    ],
+  },
+  {
+    name: 'Stickerify',
+    category: 'Telegram bot',
+    group: 'automation',
+    status: 'Built on the open-source Stickerify project.',
+    summary:
+      'A Telegram bot that converts images, GIFs, videos and existing stickers into the exact format Telegram stickers need. Files that already fit come back untouched; broken or unsupported ones get a clear error.',
+    stack: ['Java', 'FFmpeg', 'Apache Tika', 'Docker', 'Railway'],
+    flow: ['Send the bot an image, GIF, video or sticker', 'It checks the file type and converts it with FFmpeg', 'You get a sticker-ready file back', 'Forward it to @Stickers to add it to a pack'],
+    links: [{ label: 'View source', href: 'https://github.com/salahadin-hassen/Stickerify' }],
+  },
+]
+
+/** Merged open-source contributions. Each one links to its pull request. */
+export interface Contribution {
+  repo: string
+  title: string
+  number: number
+  merged: string
+  summary: string
+  href: string
+}
+
+export const OPEN_SOURCE: Contribution[] = [
+  {
+    repo: 'python/typeshed',
+    title: 'psycopg2: precise wait callback types',
+    number: 16646,
+    merged: '29 October 2026',
+    summary:
+      'get_wait_callback and set_wait_callback now carry the exact callback signature psycopg2 documents, so type checkers catch a callback with the wrong shape. Verified against psycopg2’s C source.',
+    href: 'https://github.com/python/typeshed/pull/16646',
+  },
+  {
+    repo: 'python/typeshed',
+    title: 'psycopg2: typed string_types registers',
+    number: 16652,
+    merged: '29 October 2026',
+    summary:
+      'The per-connection and per-cursor string_types registers are now typed as maps from PostgreSQL type OIDs to typecasters, matching how psycopg2 builds them, instead of untyped values.',
+    href: 'https://github.com/python/typeshed/pull/16652',
   },
 ]

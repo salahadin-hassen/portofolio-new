@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GROUPS, PROJECTS, type Link, type Project } from '../data'
+import { GROUPS, OPEN_SOURCE, PROJECTS, type Link, type Project } from '../data'
 
 type Filter = (typeof GROUPS)[number]['id']
 
@@ -158,15 +158,29 @@ function Tile({ p }: { p: Project }) {
         tabIndex={-1}
         className="block overflow-hidden rounded-md shadow-[0_18px_40px_-22px_rgba(15,20,64,0.45)] transition-[transform,box-shadow] duration-500 ease-out group-hover:shadow-[0_30px_60px_-24px_rgba(15,20,64,0.55)] group-focus-within:shadow-[0_30px_60px_-24px_rgba(15,20,64,0.55)] motion-safe:group-hover:-translate-y-1 motion-safe:group-focus-within:-translate-y-1"
       >
-        <img
-          src={`/projects/${p.image}-960.webp`}
-          alt={p.alt}
-          width={960}
-          height={600}
-          loading="lazy"
-          decoding="async"
-          className="aspect-[16/10] w-full object-cover object-top transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.045] motion-safe:group-focus-within:scale-[1.045]"
-        />
+        {p.image ? (
+          <img
+            src={`/projects/${p.image}-960.webp`}
+            alt={p.alt}
+            width={960}
+            height={600}
+            loading="lazy"
+            decoding="async"
+            className="aspect-[16/10] w-full object-cover object-top transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.045] motion-safe:group-focus-within:scale-[1.045]"
+          />
+        ) : (
+          <div className="flex aspect-[16/10] w-full flex-col justify-center bg-ink px-7 py-6 text-white transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.02] motion-safe:group-focus-within:scale-[1.02] sm:px-9">
+            <p className="text-[13px] text-white/60">How it works</p>
+            <ol className="mt-3 space-y-2">
+              {p.flow?.map((step, i) => (
+                <li key={step} className="flex items-baseline gap-3 text-[15px] leading-snug">
+                  <span className="w-4 shrink-0 font-serif text-white/50">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </a>
       <p className="mt-5 text-[14px] text-mist">{p.category}</p>
       <h3 className="mt-1 font-serif text-2xl">
@@ -194,8 +208,8 @@ export default function Projects() {
   const [filter, setFilter] = useState<Filter>('all')
   const shown = PROJECTS.filter((p) => filter === 'all' || p.group === filter)
   const featured = shown.filter((p) => p.featured)
-  const tiles = shown.filter((p) => !p.featured && p.image)
-  const benched = shown.filter((p) => !p.featured && !p.image)
+  const tiles = shown.filter((p) => !p.featured && (p.image || p.flow))
+  const benched = shown.filter((p) => !p.featured && !p.image && !p.flow)
   const groupLabel = GROUPS.find((g) => g.id === filter)!.label
 
   return (
@@ -246,6 +260,39 @@ export default function Projects() {
           </ul>
         </div>
       )}
+
+      <div className="mx-5 mt-24 sm:mx-8 md:mx-12 md:mt-32">
+        <h3 className="font-serif text-2xl md:text-3xl">Open source</h3>
+        <p className="mt-2 max-w-[40rem] text-[17px] leading-[1.6] text-mist">
+          Merged contributions to{' '}
+          <a href="https://github.com/python/typeshed" target="_blank" rel="noreferrer" className={linkClass}>
+            python/typeshed
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          , the type stubs that mypy, Pyright and other Python type checkers rely on.
+        </p>
+        <ul className="mt-8 border-t border-ink/15">
+          {OPEN_SOURCE.map((c) => (
+            <li key={c.number} className="grid gap-2 border-b border-ink/15 py-7 md:grid-cols-12 md:gap-8">
+              <div className="md:col-span-4">
+                <h4 className="font-serif text-xl md:text-2xl">{c.title}</h4>
+                <p className="mt-1 text-[15px] text-mist">
+                  Pull request #{c.number}, merged {c.merged}
+                </p>
+              </div>
+              <div className="md:col-span-8">
+                <p className="max-w-[40rem] text-[16px] leading-[1.65]">{c.summary}</p>
+                <div className="mt-3 text-[15px] font-medium">
+                  <a href={c.href} target="_blank" rel="noreferrer" className={linkClass}>
+                    View pull request
+                    <span className="sr-only">: {c.title} (opens in a new tab)</span>
+                  </a>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {benched.length > 0 && (
         <div className="mx-5 mt-24 sm:mx-8 md:mx-12 md:mt-32">
