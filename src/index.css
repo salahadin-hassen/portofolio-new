@@ -9,6 +9,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* keep the page width fixed when the intro unlocks scrolling, so the 3D canvas isn't resized (and cleared) */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 @media (prefers-reduced-motion: reduce) {

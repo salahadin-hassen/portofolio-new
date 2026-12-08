@@ -89,8 +89,16 @@ export function headPatch(
   soft = 0,
   /** scales aEdge by position: below ~0.6 the patch turns sparse and patchy, like stubble */
   weight?: (yawDeg: number, pitchDeg: number) => number,
+  /** nothing at or above this pitch passes `keep`: rows of the sphere above it (plus the soft border) are never built */
+  maxPitch = 90,
 ): THREE.BufferGeometry {
-  const src = new THREE.SphereGeometry(1, detail, Math.round(detail * 0.75)).toNonIndexed()
+  // Start the sphere at the first row that can reach the patch. The rows kept are exactly the
+  // rows of the full sphere, in the same order, so the result is identical, only much cheaper
+  // for patches low on the face (beard, stubble).
+  const rows = Math.round(detail * 0.75)
+  const step = Math.PI / rows
+  const skip = Math.max(0, Math.floor((Math.PI / 2 - THREE.MathUtils.degToRad(maxPitch + soft)) / step) - 1)
+  const src = new THREE.SphereGeometry(1, detail, rows - skip, 0, Math.PI * 2, skip * step, Math.PI - skip * step).toNonIndexed()
   const pos = src.attributes.position as THREE.BufferAttribute
   const out: number[] = []
   const normals: number[] = []

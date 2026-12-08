@@ -1,12 +1,27 @@
-import type { FocusEvent, MouseEvent } from 'react'
+import { Component, lazy, Suspense, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
 import { aria } from '../character/bus'
-import { EMAIL } from '../data'
-import FeltCharacter from './FeltCharacter'
+import { MAILTO } from '../data'
 import CopyEmail from './CopyEmail'
+
+// Three.js is most of the page's JavaScript: load it on its own so the words and links come first.
+const FeltCharacter = lazy(() => import('./FeltCharacter'))
+
+/** If the 3D chunk fails to load, keep the page and drop the character: the backdrop colour stays. */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    window.dispatchEvent(new Event('character:ready'))
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 const NAV = [
   { label: 'Work', href: '#work' },
-  { label: 'Lab', href: '#lab' },
   { label: 'About', href: '#about' },
   { label: 'Contact', href: '#contact' },
 ]
@@ -25,17 +40,23 @@ const glance = { onMouseEnter: lookAt, onMouseLeave: lookAway, onFocus: lookAt, 
 
 export default function Hero() {
   return (
-    <header className="on-dark relative h-[100svh] min-h-[560px] overflow-hidden bg-deep text-white">
-      <FeltCharacter />
+    <header className="on-dark relative h-[100svh] min-h-[600px] overflow-hidden bg-deep text-white">
+      <Optional>
+        <Suspense fallback={null}>
+          <FeltCharacter />
+        </Suspense>
+      </Optional>
       {/* phones: the words sit over his hoodie, so darken it a little behind them */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-deep/90 via-deep/50 to-transparent md:hidden" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-deep via-deep/70 to-transparent md:hidden" />
 
-      <nav className="relative z-10 flex items-center justify-between px-5 py-5 sm:px-8 md:px-12" aria-label="Main">
-        <a href="#top" className="font-serif text-lg">Salahadin Hassen</a>
-        <ul className="flex gap-5 text-[15px] text-white/85 sm:gap-7">
+      <nav className="relative z-10 flex items-center justify-between gap-4 px-5 py-5 sm:px-8 md:px-12" aria-label="Main">
+        <a href="#top" className="whitespace-nowrap font-serif text-[17px] sm:text-lg">Salahadin Hassen</a>
+        <ul className="flex gap-4 text-[15px] text-white/85 sm:gap-7">
           {NAV.map((n) => (
-            <li key={n.href} className={n.label === 'Lab' || n.label === 'About' ? 'hidden sm:block' : ''}>
-              <a href={n.href} className="hover:text-white">{n.label}</a>
+            <li key={n.href}>
+              <a href={n.href} className="-my-2 inline-block py-2 underline decoration-transparent underline-offset-[6px] transition-colors hover:text-white hover:decoration-white/60 focus-visible:decoration-white/60">
+                {n.label}
+              </a>
             </li>
           ))}
         </ul>
@@ -46,22 +67,32 @@ export default function Hero() {
           <h1 className="text-balance font-serif text-[2.35rem] leading-[1.04] tracking-[-0.01em] sm:text-6xl md:text-[4.6rem]">
             I build the software your business runs on.
           </h1>
-          <p className="mt-4 max-w-[30rem] text-[17px] md:mt-5 md:text-lg leading-relaxed text-white/80">
-            Web apps, API integrations and AI automation, tested properly and looked after once they're live.
+          <p className="mt-4 max-w-[31rem] text-[17px] leading-relaxed text-white/80 md:mt-5 md:text-lg">
+            Web applications, API integrations, and workflow automation. From thoughtful interfaces to reliable systems, built
+            to solve real problems.
           </p>
-          <div className="mt-6 flex flex-wrap items-center md:mt-8 gap-x-6 gap-y-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3 md:mt-8">
             <a
-              href={`mailto:${EMAIL}`}
+              href={MAILTO}
               {...glance}
               className="rounded-full bg-white px-6 py-3 text-[15px] font-medium text-deep transition-colors hover:bg-[#dfe4ff]"
             >
-              Email me about a project
+              Tell me about your project
             </a>
-            <span {...glance}>
-              <CopyEmail className="text-[15px] text-white/85 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white" />
-            </span>
+            <a
+              href="#work"
+              {...glance}
+              className="rounded-full px-6 py-3 text-[15px] font-medium text-white ring-1 ring-inset ring-white/40 transition-colors hover:bg-white/10 hover:ring-white/70"
+            >
+              Explore my work
+            </a>
           </div>
-          <p className="mt-6 text-sm text-white/60 md:mt-8">Taking on new projects. Click my face, I don't mind.</p>
+          <p className="mt-6 text-sm text-white/65 md:mt-8">
+            Available for remote freelance projects.{' '}
+            <span {...glance}>
+              <CopyEmail className="text-white/85 underline decoration-white/40 underline-offset-4 hover:text-white hover:decoration-white" />
+            </span>
+          </p>
         </div>
       </div>
     </header>

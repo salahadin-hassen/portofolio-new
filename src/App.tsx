@@ -1,6 +1,6 @@
 import Hero from './components/Hero'
-import Work from './components/Work'
-import Lab from './components/Lab'
+import Projects from './components/Projects'
+import Capabilities from './components/Capabilities'
 import About from './components/About'
 import Contact from './components/Contact'
 
@@ -9,8 +9,8 @@ export default function App() {
     <div id="top">
       <Hero />
       <main>
-        <Work />
-        <Lab />
+        <Projects />
+        <Capabilities />
         <About />
       </main>
       <Contact />
