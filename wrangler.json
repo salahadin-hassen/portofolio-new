@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "sahelyon-portfolio",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  "build": {
+    "command": "npm run build"
+  },
+  "routes": [
+    {
+      "pattern": "sahelyon.com",
+      "custom_domain": true
+    }
+  ]
+}

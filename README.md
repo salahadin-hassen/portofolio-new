@@ -17,6 +17,15 @@ npm run dev
 npm run build   # type-checks, then writes dist/
 ```
 
+## Deploy
+
+```sh
+npx wrangler deploy   # builds, then uploads dist/ to the sahelyon-portfolio Worker
+```
+
+The Worker serves the static build at **sahelyon.com** (custom domain in `wrangler.json`).
+The previous site lives on at **v1.sahelyon.com** (the `sahelyon-website` Worker, from the sahelion-portfolio repo).
+
 ## What's where
 
 | Path | Purpose |
