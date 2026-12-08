@@ -12,3 +12,14 @@ export const aria = {
   /** set to performance.now() to trigger a wink */
   winkAt: -Infinity,
 }
+
+/** How far the character has got loading, 0 to 1. It drives the loading screen in index.html. */
+export const loading = {
+  progress: 0,
+  listeners: new Set<(p: number) => void>(),
+  set(p: number) {
+    this.progress = Math.max(this.progress, Math.min(1, p))
+    this.listeners.forEach((f) => f(this.progress))
+    ;(window as { __loaderProgress?: (p: number) => void }).__loaderProgress?.(this.progress)
+  },
+}

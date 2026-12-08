@@ -81,7 +81,8 @@ export function headGeometry(): THREE.BufferGeometry {
  * A copy of the head surface, lifted slightly, keeping only the triangles
  * whose direction passes `keep`. Used for the felted scalp under the curls.
  */
-export function headPatch(
+/** headPatch, pausing (yielding) every couple of thousand triangles so the caller can keep the page responsive. */
+export function* headPatchSteps(
   keep: (yawDeg: number, pitchDeg: number) => boolean,
   lift: number,
   detail = 64,
@@ -91,7 +92,7 @@ export function headPatch(
   weight?: (yawDeg: number, pitchDeg: number) => number,
   /** nothing at or above this pitch passes `keep`: rows of the sphere above it (plus the soft border) are never built */
   maxPitch = 90,
-): THREE.BufferGeometry {
+): Generator<void, THREE.BufferGeometry, void> {
   // Start the sphere at the first row that can reach the patch. The rows kept are exactly the
   // rows of the full sphere, in the same order, so the result is identical, only much cheaper
   // for patches low on the face (beard, stubble).
@@ -132,6 +133,7 @@ export function headPatch(
   const a = new THREE.Vector3()
   const c = new THREE.Vector3()
   for (let i = 0; i < pos.count; i += 3) {
+    if (i % 6144 === 0 && i > 0) yield
     c.set(0, 0, 0)
     for (let k = 0; k < 3; k++) c.add(a.fromBufferAttribute(pos, i + k))
     c.normalize()
@@ -154,6 +156,22 @@ export function headPatch(
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
   g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edges, 1))
   return g
+}
+
+/** The same patch in one go. */
+export function headPatch(
+  keep: (yawDeg: number, pitchDeg: number) => boolean,
+  lift: number,
+  detail = 64,
+  soft = 0,
+  weight?: (yawDeg: number, pitchDeg: number) => number,
+  maxPitch = 90,
+): THREE.BufferGeometry {
+  const steps = headPatchSteps(keep, lift, detail, soft, weight, maxPitch)
+  for (;;) {
+    const r = steps.next()
+    if (r.done) return r.value
+  }
 }
 
 /** Felt blobs (squashed spheres) merged into one geometry. */

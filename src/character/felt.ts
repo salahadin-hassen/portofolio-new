@@ -109,8 +109,12 @@ let fibreTex: THREE.Data3DTexture | null = null
  * texture reads per pixel instead of dozens of noise evaluations. Every noise
  * frequency divides the tile, so the texture repeats without seams.
  */
-function fibreTexture(): THREE.Data3DTexture {
-  if (fibreTex) return fibreTex
+/**
+ * Generates the shared fibre texture one layer at a time, pausing (yielding) between layers so the
+ * caller can keep the page responsive. Does nothing once the texture exists.
+ */
+export function* prepareFibres(): Generator<void, void, void> {
+  if (fibreTex) return
   const n = periodicNoise(1)
   const data = new Uint8Array(RES * RES * RES * 4)
   const ridge = (x: number, y: number, z: number, p: number) => 1 - Math.abs(n(x, y, z, p) * 2 - 1)
@@ -132,6 +136,7 @@ function fibreTexture(): THREE.Data3DTexture {
         data[o++] = a * 255
       }
     }
+    yield
   }
   const t = new THREE.Data3DTexture(data, RES, RES, RES)
   t.format = THREE.RGBAFormat
@@ -142,7 +147,11 @@ function fibreTexture(): THREE.Data3DTexture {
   t.unpackAlignment = 1
   t.needsUpdate = true
   fibreTex = t
-  return t
+}
+
+function fibreTexture(): THREE.Data3DTexture {
+  if (!fibreTex) for (const steps = prepareFibres(); !steps.next().done; );
+  return fibreTex!
 }
 
 const vertexShader = /* glsl */ `

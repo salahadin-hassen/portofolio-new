@@ -26,8 +26,80 @@
     <meta name="twitter:title" content="Full-Stack Developer | Web Applications, APIs & Automation — Salahadin Hassen" />
     <meta name="twitter:description" content="I build full-stack web applications, dashboards, API integrations, and workflow automation. Explore my projects and interactive experiences." />
     <meta name="twitter:image" content="https://sahelyon.com/og.jpg" />
+    <!-- Loading screen: a line that fills with the 3D character's real build progress, then fades onto the
+         finished page. Plain HTML/CSS so it shows at once; only transform and opacity animate. It never
+         appears without JavaScript, is skipped for links to a section, and gives up after 9 seconds. -->
+    <style>
+      #loader { display: none; }
+      html.loading, html.loading body { overflow: hidden; }
+      html.has-loader #loader {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0b1255;
+        transition: opacity 0.6s ease;
+      }
+      #loader .box { display: grid; justify-items: center; gap: 16px; }
+      #loader .track { position: relative; width: min(300px, 64vw); height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+      #loader .clip { position: absolute; inset: 0; overflow: hidden; border-radius: 2px; filter: drop-shadow(0 0 6px rgba(125, 143, 255, 0.95)); }
+      #loader .bar {
+        position: absolute; inset: 0; transform: translateX(-100%);
+        background: linear-gradient(90deg, rgba(43, 63, 212, 0), #7d8fff 55%, #fff);
+        transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      #loader .pct {
+        margin: 0; min-width: 4ch; text-align: center; color: rgba(214, 220, 255, 0.72); letter-spacing: 0.06em;
+        font: 500 12px/1 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+      }
+      #loader.out { opacity: 0; }
+    </style>
+    <script>
+      ;(function () {
+        if (location.hash) return
+        var html = document.documentElement, shown = 0, ended = false
+        html.classList.add('has-loader', 'loading')
+        var set = function (p) {
+          var el = document.getElementById('loader')
+          if (!el) return
+          shown = Math.max(shown, p)
+          el.querySelector('.bar').style.transform = 'translateX(' + (shown - 1) * 100 + '%)'
+          el.querySelector('.pct').textContent = Math.round(shown * 100) + '%'
+        }
+        window.__loaderProgress = set
+        var end = function () {
+          if (ended) return
+          ended = true
+          set(1)
+          setTimeout(function () {
+            var el = document.getElementById('loader')
+            html.classList.remove('loading')
+            if (el) el.classList.add('out')
+            setTimeout(function () {
+              if (el) el.remove()
+              html.classList.remove('has-loader')
+            }, 650)
+          }, 380)
+        }
+        addEventListener('character:ready', end)
+        setTimeout(end, 9000)
+      })()
+    </script>
   </head>
   <body>
+    <div id="loader" aria-hidden="true">
+      <div class="box">
+        <div class="track"><div class="clip"><div class="bar"></div></div></div>
+        <p class="pct">0%</p>
+      </div>
+    </div>
+    <script>
+      // while the page's code downloads (before any real progress), count up gently to 20%
+      ;(function () {
+        if (!document.documentElement.classList.contains('loading')) return
+        var n = 0, t = setInterval(function () {
+          if (!window.__loaderProgress || n >= 20) return clearInterval(t)
+          n += 1
+          window.__loaderProgress(n / 100)
+        }, 110)
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

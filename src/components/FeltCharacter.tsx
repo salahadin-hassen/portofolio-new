@@ -1,15 +1,25 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { aria } from '../character/bus'
+import { aria, loading } from '../character/bus'
 import { createBackdrop } from '../character/backdrop'
-import { buildCharacter } from '../character/character'
-import { bindShadow, LIGHT } from '../character/felt'
+import { buildCharacterSteps } from '../character/character'
+import { bindShadow, LIGHT, prepareFibres } from '../character/felt'
 import { pixelAngle } from '../character/strays'
 
 /** Tells the page that the character is on screen, or won't be. */
 export const announceReady = () => window.dispatchEvent(new Event('character:ready'))
 
+/** Hands the main thread back to the browser (so it can paint, scroll and handle input), then resumes. */
+const breathe = (): Promise<void> => {
+  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (s?.yield) return s.yield()
+  return new Promise((resolve) => {
+    const ch = new MessageChannel()
+    ch.port1.onmessage = () => resolve()
+    ch.port2.postMessage(null)
+  })
+}
 
 /**
  * Real-time felt puppet of Salahadin for the hero. It looks at the
@@ -20,10 +30,20 @@ export default function FeltCharacter() {
   const hostRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const cleanup = init()
-    return () => cleanup?.()
+    // The character takes a second or two of work to make. It's built in short slices with the
+    // main thread handed back in between, so the page stays responsive while it's on its way.
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    init().then((c) => {
+      if (cancelled) c?.()
+      else cleanup = c
+    })
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
 
-    function init(): (() => void) | undefined {
+    async function init(): Promise<(() => void) | undefined> {
       const host = hostRef.current
       if (!host) return
 
@@ -50,9 +70,29 @@ export default function FeltCharacter() {
       const hdr = renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float')
       const frameRT = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType })
 
+      // pause only once a slice has run for a while, so the build doesn't crawl
+      let sliceStart = performance.now()
+      const pause = async () => {
+        if (performance.now() - sliceStart < 12) return true
+        await breathe()
+        sliceStart = performance.now()
+        return !cancelled
+      }
+
       const scene = new THREE.Scene()
       const pmrem = new THREE.PMREMGenerator(renderer)
       const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+      // unmounted part-way through the build: drop what exists so far
+      const abandon = () => {
+        env.dispose()
+        pmrem.dispose()
+        frameRT.dispose()
+        renderer.dispose()
+        renderer.domElement.remove()
+        return undefined
+      }
+      loading.set(0.3)
+      if (!(await pause())) return abandon()
       scene.environment = env
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = THREE.PCFShadowMap
@@ -73,7 +113,20 @@ export default function FeltCharacter() {
       scene.add(key, fill, new THREE.HemisphereLight(LIGHT.skyColor, LIGHT.groundColor, 0.6))
 
       const bg = createBackdrop(renderer)
-      const rig = buildCharacter(false)
+      if (!(await pause())) return (bg.dispose(), abandon())
+      const steps = (function* () {
+        yield* prepareFibres()
+        return yield* buildCharacterSteps(false)
+      })()
+      // about 112 steps (fibre layers, character parts, slices of the hair, beard and stubble)
+      let done = 0
+      let step = steps.next()
+      while (!step.done) {
+        loading.set(0.32 + 0.53 * Math.min(1, ++done / 112))
+        if (!(await pause())) return (bg.dispose(), abandon())
+        step = steps.next()
+      }
+      const rig = step.value
       scene.add(rig.root)
 
       // final pass: backdrop as painted, then the character tone-mapped over it
@@ -150,7 +203,9 @@ export default function FeltCharacter() {
         camera.lookAt(camera.position.x, camera.position.y, 0)
         bg.paint(buf.x, buf.y, sx, sy - 0.08)
       }
+      if (!(await pause())) return (rig.dispose(), bg.dispose(), abandon())
       layout()
+      loading.set(0.9)
       const ro = new ResizeObserver(layout)
       ro.observe(host)
 
@@ -267,6 +322,7 @@ export default function FeltCharacter() {
       let disposed = false
       const start = () => {
         if (disposed) return
+        loading.set(0.96)
         frame()
         // fade in once the first frames are drawn, so the lazy-loaded character doesn't pop in
         requestAnimationFrame(() =>

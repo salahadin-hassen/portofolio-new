@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { feltMaterial, feltMesh, type FeltOptions } from './felt'
 import { strays, type StrayOptions } from './strays'
-import { blobs, headGeometry, headPatch, mergeAll, rng, surf } from './head'
+import { blobs, headGeometry, headPatchSteps, mergeAll, rng, surf } from './head'
 
 /**
  * The felt character: a needle-felted puppet with short coily black hair,
@@ -100,7 +100,11 @@ export interface RigInput {
   calm: boolean
 }
 
-export function buildCharacter(hardAlpha: boolean): CharacterRig {
+/**
+ * Builds the character in steps: it pauses (yields) after each part, so the caller can hand the main
+ * thread back to the browser between them and the page never freezes while the character is made.
+ */
+export function* buildCharacterSteps(hardAlpha: boolean): Generator<void, CharacterRig, void> {
   const disposables: { dispose(): void }[] = []
   const felt = (o: FeltOptions) => {
     const m = feltMaterial(o, hardAlpha)
@@ -201,6 +205,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const neckSkin = felt({ ...COLORS.skin, fuzz: 0.01, fiberScale: 120, bump: 0.07, grain: 0.55, faceFuzz: 0.07, rim: 0.7, shells: 6, castShadow: true, translucency: 0.4, yShade: [0.3, 0.7, 0.45] })
   neck.add(mesh(neckGeo, neckSkin))
 
+  yield
   // ---------- eyes ----------
   const eyeTex = eyeTexture()
   disposables.push(eyeTex)
@@ -234,6 +239,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   })
   disposables.push(lidGeo)
 
+  yield
   // ---------- brows ----------
   // matted wool: broad curly swirls with a soft sheen, not a bristle brush
   const hair = felt({ ...COLORS.hair, color: '#17110d', color2: '#45311f', sss: '#1c0f09', fuzz: 0.018, fiberScale: 52, curly: 1, bump: 1.15, grain: 0.7, faceFuzz: 0.35, sheen: 0.65, rim: 1.2, shells: 8, castShadow: true, edge: true })
@@ -255,10 +261,12 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     return g
   })
 
+  yield
   // ---------- hair: felted scalp + long swept locks ----------
   // Like the reference: thick rolled locks of matted wool sweeping across the top
   // from a side part, more volume up front, the ends tucked and tapered.
-  face.add(mesh(headPatch(inHair, 0.03, 96, 3), hair))
+  face.add(mesh(yield* headPatchSteps(inHair, 0.03, 96, 3), hair))
+  yield
   const r = rng(42)
   const toAngles = (d: THREE.Vector3) => [
     THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)),
@@ -361,9 +369,12 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     if (dirs.length >= 4) lock(dirs, 0.12, (t) => 0.07 + 0.18 * Math.sin(Math.PI * Math.min(1, t * 1.25)))
   }
   const curlGeo = mergeAll(lockGeos)
+  yield
   face.add(mesh(curlGeo, hair))
   face.add(fuzz(curlGeo, { count: 3400, length: [0.025, 0.1], width: 0.0012, color: '#5a4131', alpha: 0.65, seed: 11, curl: 1.6, splay: 1.1 }))
+  yield
 
+  yield
   // ---------- moustache + beard ----------
   // Like the photo: a short full chin beard joined to a thin soul patch, a light
   // moustache, and patchy stubble that thins out up the jaw (no hard chinstrap).
@@ -403,11 +414,13 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const stubbleMat = felt({ ...COLORS.hair, color: '#1d1410', color2: '#33251c', fuzz: 0.009, fiberScale: 95, curly: 0.6, bump: 0.8, grain: 0.9, faceFuzz: 0.9, sheen: 0.3, rim: 0.8, shells: 5, edge: true })
   // lifted clear of the skin's own fuzz (0.012) so the beard sits on top of it
   // beard reaches at most ~23° below the equator (moustache), stubble ~9°: build only the lower face
-  const beardGeo = headPatch(inBeard, 0.03, 200, 1.2, undefined, -15)
+  const beardGeo = yield* headPatchSteps(inBeard, 0.03, 200, 1.2, undefined, -15)
   face.add(mesh(beardGeo, beardMat))
   face.add(fuzz(beardGeo, { count: 1100, length: [0.008, 0.03], width: 0.0012, color: '#3d2c22', alpha: 0.75, seed: 12, curl: 1.3 }))
-  const stubbleGeo = headPatch(inStubble, 0.024, 200, 3, stubbleWeight, 0)
+  yield
+  const stubbleGeo = yield* headPatchSteps(inStubble, 0.024, 200, 3, stubbleWeight, 0)
   face.add(mesh(stubbleGeo, stubbleMat))
+  yield
   // a light down of loose fibres over the skin, densest where it turns away (cheeks, jaw, ears)
   face.add(
     fuzz(headGeo, {
@@ -416,6 +429,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     }),
   )
 
+  yield
   // ---------- mouth ----------
   const mouth = new THREE.Group()
   const mouthAt = surf(0, -37)
@@ -437,6 +451,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   const lipMat = felt({ color: '#3a1912', color2: '#4a2219', sss: '#6a1a12', fuzz: 0.006, fiberScale: 90, bump: 0.5, rim: 0.4, shells: 5 })
   mouth.add(mesh(mergeAll([lipLine, ...ends]), lipMat))
 
+  yield
   // ---------- glasses ----------
   const frameMat = new THREE.MeshStandardMaterial({ color: '#121212', metalness: 0.75, roughness: 0.26, envMapIntensity: 1.2 })
   // Clear lenses: no tint over the eyes, just a faint diagonal glint added on top.
@@ -523,6 +538,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     disposables.push(g)
   }
 
+  yield
   // ---------- hoodie ----------
   // A pullover hoodie: rounded shoulders with hanging sleeves and soft folds,
   // the hood folded down behind the neck with its rolled edges crossing at the
@@ -597,8 +613,10 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     return g
   })
   const clothGeo = mergeAll([torso, ...sleeves, hoodMass, ...hoodEdges])
+  yield
   body.add(mesh(clothGeo, cloth))
   body.add(fuzz(clothGeo, { count: 2600, length: [0.01, 0.035], width: 0.0016, color: '#38373e', alpha: 0.55, seed: 14, curl: 0.7, keep: (p) => p.y > -1.15 && Math.abs(p.x) < 0.8 }))
+  yield
 
   // seams: shoulders, armholes and the top of the front pocket
   const seam = (pts: THREE.Vector3[], closed = false) => {
@@ -650,6 +668,7 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
     disposables.push(tip)
   }
 
+  yield
   // ---------- animation state ----------
   const s = {
     headYaw: 0,
@@ -748,3 +767,12 @@ export function buildCharacter(hardAlpha: boolean): CharacterRig {
   }
 }
 
+
+/** The whole character in one go (no pauses). */
+export function buildCharacter(hardAlpha: boolean): CharacterRig {
+  const steps = buildCharacterSteps(hardAlpha)
+  for (;;) {
+    const r = steps.next()
+    if (r.done) return r.value
+  }
+}
